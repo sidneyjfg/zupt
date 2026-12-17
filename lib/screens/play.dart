@@ -104,8 +104,8 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     final store = widget.store;
     react(store, e.kind);
     if (e.kind == Kind.hit) {
-      store.track('pops', 1);
-      if (game.streak > _streak) store.track('streak', _streak = game.streak, max: true);
+      store.track('pops', 1, quiet: true);
+      if (game.streak > _streak) store.track('streak', _streak = game.streak, max: true, quiet: true);
     }
     if (e.kind != Kind.won && e.kind != Kind.lost) return;
     if (_level.endless) {

@@ -85,9 +85,9 @@ class Store extends ChangeNotifier {
   final SharedPreferences? _prefs;
   final Map<String, dynamic> _d;
 
-  void _save() {
+  void _save({bool notify = true}) {
     _prefs?.setString('zupt', jsonEncode(_d));
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   int get coins => _d['coins'] as int;
@@ -207,13 +207,14 @@ class Store extends ChangeNotifier {
   bool claimable(Mission m) => !claimed(m) && progress(m) >= m.goal;
 
   /// `max` guarda o maior valor (sequência, pontos); senão soma.
-  void track(String key, int value, {bool max = false}) {
+  /// [quiet] grava sem redesenhar as telas que ficam por trás da fase.
+  void track(String key, int value, {bool max = false, bool quiet = false}) {
     for (final period in Period.values) {
       final p = _period(period)['progress'] as Map;
       final old = p[key] as int? ?? 0;
       p[key] = max ? (value > old ? value : old) : old + value;
     }
-    _save();
+    _save(notify: !quiet);
   }
 
   void claim(Mission m) {
