@@ -10,6 +10,7 @@ flutter build apk
 ```
 
 - `lib/game/logic/` regras em Dart puro · `lib/game/view/` desenho (Flame) · `lib/screens/` telas
+- [Baixar o APK](https://github.com/sidneyjfg/zupt/releases/latest)
 - [Guia de publicação](docs/loja/publicar.md)
 - [Política de privacidade](docs/site/privacidade.html) · [Termos](docs/site/termos.html)
 
