@@ -1,0 +1,43 @@
+name: zupt
+description: Jogo casual de bolinhas coloridas na trilha.
+publish_to: none
+version: 1.1.0+2
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flame: any
+  flame_audio: any
+  shared_preferences: any
+  google_mobile_ads: ^9.3.0
+  in_app_purchase: ^3.3.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+  flutter_launcher_icons: any
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/images/icons/
+    - assets/audio/
+    - assets/legal/
+  fonts:
+    - family: Modak
+      fonts:
+        - asset: assets/fonts/Modak.ttf
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon.png
+  adaptive_icon_background: "#7a1fe0"
+  adaptive_icon_foreground: assets/icon/foreground.png

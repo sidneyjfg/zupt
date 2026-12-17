@@ -1,0 +1,27 @@
+{
+  "schema_version": 2, "diagram_type": "workflow",
+  "meta": { "title": "Zupt: fluxo de uma fase", "locale": "pt-BR", "output": "docs/fluxo.html", "quality_profile": "standard", "legend": { "mode": "hidden" } },
+  "lanes": [ { "id": "p", "label": "Jogador" }, { "id": "g", "label": "Jogo" }, { "id": "f", "label": "Falha", "variant": "exception" } ],
+  "nodes": [
+    { "id": "start", "lane": "p", "col": 0, "type": "external", "label": "Abre a fase", "sublabel": "fila já na trilha" },
+    { "id": "tap", "lane": "p", "col": 1, "type": "frontend", "label": "Toca na cor" },
+    { "id": "spit", "lane": "g", "col": 1, "type": "frontend", "label": "Lançador infla", "sublabel": "e cospe" },
+    { "id": "travel", "lane": "g", "col": 2, "type": "backend", "label": "Tiro na trilha" },
+    { "id": "match", "lane": "g", "col": 3, "type": "backend", "label": "Cor bate?", "sublabel": "na chegada" },
+    { "id": "pop", "lane": "g", "col": 4, "type": "backend", "label": "Estoura", "sublabel": "pontos x sequência" },
+    { "id": "win", "lane": "p", "col": 5, "type": "cloud", "label": "Vitória", "sublabel": "estrelas por tempo" },
+    { "id": "miss", "lane": "f", "col": 3, "type": "security", "label": "Perde 1 vida", "sublabel": "erro ou chegou à base" },
+    { "id": "lose", "lane": "f", "col": 4, "type": "security", "label": "Derrota", "sublabel": "0 vidas" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "tap" },
+    { "id": "e2", "from": "tap", "to": "spit", "variant": "emphasis" },
+    { "id": "e3", "from": "spit", "to": "travel", "variant": "emphasis" },
+    { "id": "e4", "from": "travel", "to": "match", "variant": "emphasis" },
+    { "id": "e5", "from": "match", "to": "pop", "label": "sim", "variant": "emphasis" },
+    { "id": "e6", "from": "match", "to": "miss", "label": "não", "variant": "security", "role": "error" },
+    { "id": "e7", "from": "miss", "to": "lose", "label": "sem vidas", "variant": "security", "role": "error" },
+    { "id": "e8", "from": "pop", "to": "win", "label": "fila vazia" }
+  ],
+  "cards": [ { "dot": "rose", "title": "Também vale", "items": ["Bolinha que chega à base custa 1 vida", "Enquanto há vida e fila, o jogador segue atirando", "Lançador muda a cada fase; cenário a cada 10"] } ]
+}

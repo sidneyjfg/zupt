@@ -1,0 +1,26 @@
+Política de Privacidade do Zupt
+Última atualização: 17 de dezembro de 2026
+
+O Zupt é um jogo gratuito para Android. Não pede cadastro, login, nome, contatos, fotos nem localização precisa.
+
+1. Dados guardados no seu aparelho
+Progresso, estrelas, moedas, gemas, poderes, missões e ajustes ficam salvos somente no seu aparelho. Não enviamos esses dados para nenhum servidor nosso. Apagar os dados do app ou desinstalar remove tudo.
+
+2. Publicidade (Google AdMob)
+O jogo mostra anúncios pelo Google AdMob. Para isso, o Google pode coletar e usar o identificador de publicidade do aparelho, endereço IP (que permite estimar a região), informações do aparelho e do sistema e dados de interação com os anúncios. Esses dados servem para exibir e medir anúncios e evitar fraudes. Onde a lei exige, o jogo pede o seu consentimento antes. Você pode redefinir ou apagar o identificador de publicidade em Configurações > Google > Anúncios.
+Como o Google usa os dados: https://policies.google.com/technologies/partner-sites
+
+3. Compras dentro do app
+As compras são processadas pelo Google Play. Não recebemos nem guardamos dados de cartão ou pagamento. O jogo recebe apenas a confirmação do produto comprado, para creditar as gemas no aparelho.
+
+4. Crianças
+O Zupt não é direcionado a crianças menores de 13 anos e não coleta intencionalmente dados pessoais delas.
+
+5. Seus direitos (LGPD e GDPR)
+Você pode pedir informação, correção ou exclusão de dados pessoais relacionados ao jogo, e retirar o consentimento. Como não mantemos servidor próprio, os dados de publicidade são tratados pelo Google, conforme a política dele.
+
+6. Mudanças
+Se esta política mudar, a nova versão aparece aqui e na página pública, com a data atualizada.
+
+7. Contato
+sidneyjunio190@gmail.com

@@ -1,0 +1,9 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # o Flutter 3.50 anuncia a mudança do Material para um pacote separado; migrar depois
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**
