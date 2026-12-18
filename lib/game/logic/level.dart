@@ -137,9 +137,15 @@ class Level {
     final rules = Random(id * 7919), paint = random ?? Random();
     final open = unlocks.take(b + 1).whereType<Mechanic>().toSet();
     final colors = open.contains(Mechanic.color4) ? 4 : 3;
-    // só sobem: de 10 a 46 bolinhas e de 22 a 62 px/s (sobe rápido no começo, depois mais devagar)
-    final n = 10 + (id - 1) * 36 ~/ (levelCount - 1);
-    final speed = 22 + 40 * pow((id - 1) / (levelCount - 1), .55).toDouble();
+    // ondas de 10 fases: 4 fáceis, 3 médias, 3 difíceis. A base sobe com o número da fase
+    // (10 a 46 bolinhas, 22 a 62 px/s, rápido no começo) e o nível da onda a escala.
+    final tier = switch (k % 10) {
+      < 4 => 0,
+      < 7 => 1,
+      _ => 2,
+    };
+    final n = ((10 + (id - 1) * 36 ~/ (levelCount - 1)) * const [.85, 1.0, 1.15][tier]).round();
+    final speed = (22 + 40 * pow((id - 1) / (levelCount - 1), .55).toDouble()) * const [.85, 1.0, 1.2][tier];
 
     final balls = [for (var i = 0; i < n; i++) i % colors]..shuffle(paint);
     for (var i = 2; i < n; i++) {
@@ -151,11 +157,12 @@ class Level {
     // nos blocos finais tudo aparece junto, um pouco mais a cada bloco
     double share(Mechanic m) {
       if (!open.contains(m)) return 0;
-      if (m == fresh) return k < 3 ? .12 : .22;
-      // nas três primeiras fases de um bloco só a novidade aparece
-      if (fresh != null && k < 3) return 0;
+      if (m == fresh) return k < 3 ? .12 : const [.15, .22, .26][tier];
+      // as fáceis só treinam a novidade; as anteriores voltam nas médias e, mais, nas difíceis
+      if (tier == 0) return 0;
+      if (tier == 1) return .05;
       // nos blocos finais são muitas mecânicas: cada uma pesa um pouco menos
-      return b >= 6 ? .07 : .08;
+      return b >= 6 ? .07 : .09;
     }
 
     final ice = <int, int>{}, hidden = <int>{}, chameleon = <int>{}, blink = <int>{}, jumper = <int>{};
@@ -212,8 +219,10 @@ class Level {
       duo: duo,
       blink: blink,
       jumper: jumper,
-      // na estreia todas as fases embaralham; depois, cerca de uma em cada três
-      shuffle: fresh == Mechanic.shuffle || (open.contains(Mechanic.shuffle) && k >= 3 && rules.nextInt(3) == 0),
+      // na estreia todas as fases embaralham; depois, nas difíceis e em metade das médias
+      shuffle:
+          fresh == Mechanic.shuffle ||
+          (open.contains(Mechanic.shuffle) && (tier == 2 || (tier == 1 && rules.nextInt(2) == 0))),
       speed: speed,
       path: tracks[(id - 1) % tracks.length],
       star3: (shots * .72 + waits * .7 + 5).round(),

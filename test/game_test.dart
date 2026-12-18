@@ -213,14 +213,11 @@ void main() {
     expect(g.colors, 4);
   });
 
-  test('as 500 fases só ficam mais difíceis e um bom jogador ganha todas com 2 estrelas ou mais', () {
-    var lastSpeed = 0.0, lastCount = 0, timed = 0;
+  test('um bom jogador ganha as 500 fases com 2 estrelas ou mais', () {
+    var timed = 0;
     for (var id = 1; id <= levelCount; id++) {
       final l = Level.of(id, random: Random(id));
       expect(l.balls.every((c) => c >= 0 && c < l.colors), isTrue, reason: 'fase $id');
-      expect(l.speed >= lastSpeed && l.balls.length >= lastCount, isTrue, reason: 'fase $id ficou mais fácil');
-      lastSpeed = l.speed;
-      lastCount = l.balls.length;
       if (l.timeLimit > 0) {
         timed++;
         expect(l.timeLimit, greaterThan(l.star2), reason: 'fase $id');
@@ -231,6 +228,40 @@ void main() {
       expect(g.stars, greaterThanOrEqualTo(2), reason: 'fase $id: ${g.time.round()}s de ${l.star2}s');
     }
     expect(timed, inInclusiveRange(50, 110));
+  });
+
+  test('cada bloco sobe em ondas de 10 fases e a base cresce de um bloco para o outro', () {
+    final byBlock = <double>[];
+    for (var b = 0; b < 10; b++) {
+      final f = [for (var i = 0; i < 50; i++) Level.of(b * 50 + i + 1, random: Random(1))];
+      for (var w = 0; w < 5; w++) {
+        final wave = f.sublist(w * 10, w * 10 + 10);
+        expect(wave[0].speed, lessThan(wave[5].speed), reason: 'bloco $b onda $w: fácil < média');
+        expect(wave[5].speed, lessThan(wave[9].speed), reason: 'bloco $b onda $w: média < difícil');
+        expect(wave[0].balls.length, lessThan(wave[9].balls.length));
+      }
+      byBlock.add(f.map((l) => l.speed).reduce((a, c) => a + c) / 50);
+    }
+    for (var b = 1; b < 10; b++) {
+      expect(byBlock[b], greaterThan(byBlock[b - 1]), reason: 'bloco $b');
+    }
+  });
+
+  test('fáceis treinam só a novidade; as difíceis juntam as mecânicas anteriores', () {
+    Set<Mechanic> at(int id) => Level.of(id, random: Random(3)).mechanics..removeAll([Mechanic.timed, Mechanic.color4]);
+    for (final b in [2, 4, 5, 7]) {
+      final fresh = unlocks[b]!;
+      expect(at(b * 50 + 2), {fresh}, reason: 'bloco $b, fácil');
+      for (final k in [7, 8, 9, 17, 29, 39]) {
+        final m = at(b * 50 + k + 1);
+        expect(
+          m,
+          containsAll(
+            unlocks.take(b + 1).whereType<Mechanic>().where((x) => x != Mechanic.shuffle && x != Mechanic.color4),
+          ),
+        );
+      }
+    }
   });
 
   test('cada bloco estreia uma mecânica e mantém as anteriores', () {
