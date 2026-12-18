@@ -137,9 +137,9 @@ class Level {
     final rules = Random(id * 7919), paint = random ?? Random();
     final open = unlocks.take(b + 1).whereType<Mechanic>().toSet();
     final colors = open.contains(Mechanic.color4) ? 4 : 3;
-    // só sobem: de 10 a 46 bolinhas e de 18 a 45 px/s
+    // só sobem: de 10 a 46 bolinhas e de 22 a 62 px/s (sobe rápido no começo, depois mais devagar)
     final n = 10 + (id - 1) * 36 ~/ (levelCount - 1);
-    final speed = 18 + (id - 1) * 27 / (levelCount - 1);
+    final speed = 22 + 40 * pow((id - 1) / (levelCount - 1), .55).toDouble();
 
     final balls = [for (var i = 0; i < n; i++) i % colors]..shuffle(paint);
     for (var i = 2; i < n; i++) {
@@ -238,7 +238,7 @@ class Level {
 
   /// Arcade: fila sem fim, que o jogo vai alimentando.
   factory Level.arcade() =>
-      Level(id: 0, colors: 3, balls: const [], speed: 19, path: tracks[0], star3: 0, star2: 0, endless: true);
+      Level(id: 0, colors: 3, balls: const [], speed: 24, path: tracks[0], star3: 0, star2: 0, endless: true);
 
   final int id, colors, star3, star2;
   final List<int> balls;
