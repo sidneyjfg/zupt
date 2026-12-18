@@ -27,7 +27,14 @@ class PlayScreen extends StatefulWidget {
   State<PlayScreen> createState() => _PlayScreenState();
 }
 
-class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
+// lição guiada: a fase para, o botão certo brilha e ela só segue quando o jogador toca nele
+enum _K { color, bomb, joker, any }
+
+typedef _Step = ({_K kind, String text});
+
+const _colorNames = ['VERMELHO', 'VERDE', 'AZUL', 'AMARELO'];
+
+class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final Level _level = widget.levelId == 0 ? Level.arcade() : Level.of(widget.levelId);
   late final Game _game = Game(_level);
   late final ZuptGame _view = ZuptGame(
@@ -45,6 +52,88 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   // o HUD só redesenha quando algum número muda
   final _hud = ValueNotifier<(int, int, int)>((maxLives, 0, 0));
   late List<Tip> _tips = _firstTips();
+  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))
+    ..repeat(reverse: true);
+  late final double _len = _level.length;
+  List<_Step> _script = const [];
+
+  /// 0 = esperando a bolinha chegar, 1 = fase parada pedindo o toque, 2 = esperando o resultado do toque.
+  int _at = 0, _phase = 0;
+  String? _note;
+
+  List<_Step> _lessonFor() {
+    final store = widget.store;
+    if (widget.levelId == 1 && (widget.tutorial || !store.seen('tutorial'))) {
+      return [
+        (kind: _K.color, text: 'Toque no botão {cor}: ele estoura a bolinha da frente.'),
+        (kind: _K.color, text: 'Isso! Agora o {cor}.'),
+        (kind: _K.color, text: 'Mais uma: o {cor}. Cor errada custa uma vida!'),
+      ];
+    }
+    if (widget.levelId == 3 && (widget.tutorial || !store.seen('powers'))) {
+      store.lendPowers();
+      return [
+        (kind: _K.bomb, text: 'Poderes! A BOMBA voa e estoura 3 bolinhas. Toque nela.'),
+        (kind: _K.joker, text: 'O CORINGA acerta qualquer cor. Toque nele...'),
+        (kind: _K.any, text: '...e agora em qualquer botão de cor.'),
+      ];
+    }
+    return const [];
+  }
+
+  _Step? get _step => _at < _script.length ? _script[_at] : null;
+  bool get _asking => _step != null && _phase == 1;
+
+  void _advance() {
+    _at++;
+    _phase = 0;
+    if (_at >= _script.length) {
+      widget.store.markSeen(widget.levelId == 1 ? 'tutorial' : 'powers');
+      _note = widget.levelId == 1
+          ? 'Agora é com você! Bolinha na base custa vida, e 2 estrelas abrem a próxima fase.'
+          : 'Câmera lenta e Vida extra ficam aqui também. Compre mais na Loja!';
+      Future<void>.delayed(const Duration(seconds: 7), () {
+        if (mounted) setState(() => _note = null);
+      });
+    }
+    setState(() {});
+  }
+
+  void _tapColor(int i) {
+    final step = _step;
+    if (step == null || _phase != 1) return _game.fire(i);
+    final front = _game.balls.first.color;
+    if (step.kind == _K.color && i != front) return setState(() => _note = 'Esse não! Toque no ${_colorNames[front]}.');
+    if (step.kind != _K.color && step.kind != _K.any) return;
+    _game
+      ..freeze = false
+      ..fire(i);
+    _phase = 2;
+    setState(() => _note = null);
+  }
+
+  bool _lit(int color) {
+    final kind = _asking ? _step!.kind : null;
+    return kind == _K.any || (kind == _K.color && _game.balls.isNotEmpty && _game.balls.first.color == color);
+  }
+
+  Widget _ring() => Positioned(
+    left: -9,
+    top: -9,
+    right: -9,
+    bottom: -9,
+    child: IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (_, _) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: const Color(0xFFFFD11A), width: 4 + 3 * _pulse.value),
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// Tutorial na fase 1 e, antes de qualquer fase, o que ela tem e o jogador ainda não viu.
   List<Tip> _firstTips() {
@@ -58,7 +147,6 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   }
 
   void _tipsDone() {
-    if (widget.levelId == 1) widget.store.markSeen('tutorial');
     for (final m in _level.mechanics) {
       widget.store.markSeen(m.name);
     }
@@ -70,6 +158,14 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     final left = _game.timeLeft;
     _hud.value = (_game.lives, left == null ? _game.time.floor() : left.ceil(), _game.score);
     _pace.value = _game.pace.roundToDouble();
+    final g = _game;
+    if (_step != null && _phase == 0 && g.started && _tips.isEmpty && !g.over && g.shots.isEmpty) {
+      if (g.balls.isNotEmpty && g.balls.first.d < _len * .62) {
+        _phase = 1;
+        g.freeze = true;
+        setState(() {});
+      }
+    }
     final c = _view.countdown;
     _count.value = _view.hold ? '' : (c > 0 ? '${c.ceil()}' : (c > -.7 ? 'Já!' : ''));
     // o arcade ganha um botão novo no meio da partida
@@ -85,6 +181,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _colors = _level.colors;
+    _script = _lessonFor();
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -99,6 +196,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     _hud.dispose();
     _count.dispose();
     _pace.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
@@ -106,6 +204,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     final game = _game;
     final store = widget.store;
     react(store, e.kind);
+    if (_phase == 2 && const {Kind.hit, Kind.boom, Kind.miss, Kind.crack, Kind.ice}.contains(e.kind)) _advance();
     if (e.kind == Kind.hit) {
       store.track('pops', 1, quiet: true);
       if (game.streak > _streak) store.track('streak', _streak = game.streak, max: true, quiet: true);
@@ -113,7 +212,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     if (e.kind != Kind.won && e.kind != Kind.lost) return;
     if (_level.endless) {
       _record = store.finishArcade(game.score, already: _paid) || _record;
-      _coins = game.score ~/ 100;
+      _coins = game.score ~/ 500;
       _paid = game.score;
       store.track('arcade', game.score, max: true);
     } else if (game.won) {
@@ -191,6 +290,19 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   }
 
   void _use(Power p) {
+    final step = _step;
+    if (step != null && _phase == 1) {
+      final ok = (step.kind == _K.bomb && p == Power.bomb) || (step.kind == _K.joker && p == Power.joker);
+      if (!ok || !_game.use(p)) return;
+      widget.store.spendPower(p);
+      if (step.kind == _K.bomb) {
+        _game.freeze = false;
+        _phase = 2;
+      } else {
+        _at++; // o coringa fica armado e a fase segue parada até o toque na cor
+      }
+      return setState(() {});
+    }
     // só gasta se o jogo aceitou o poder
     if (widget.store.power(p) > 0 && _game.use(p)) widget.store.spendPower(p);
     setState(() {});
@@ -245,12 +357,18 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                             child: Press(
                               instant: true,
                               label: 'Disparar $name',
-                              onTap: () => game.fire(i),
-                              child: Container(
-                                width: _colors > 3 ? 78 : 92,
-                                height: _colors > 3 ? 76 : 82,
-                                decoration: c.box(radius: 99, border: 6),
-                                child: colorblind ? CustomPaint(painter: Symbol2(i)) : null,
+                              onTap: () => _tapColor(i),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Container(
+                                    width: _colors > 3 ? 78 : 92,
+                                    height: _colors > 3 ? 76 : 82,
+                                    decoration: c.box(radius: 99, border: 6),
+                                    child: colorblind ? CustomPaint(painter: Symbol2(i)) : null,
+                                  ),
+                                  if (_lit(i)) _ring(),
+                                ],
                               ),
                             ),
                           ),
@@ -270,6 +388,22 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   Positioned.fill(child: IgnorePointer(child: _countdown())),
+                  if (_asking || _note != null)
+                    Positioned(
+                      left: 22,
+                      right: 22,
+                      bottom: safe.bottom + 176,
+                      child: IgnorePointer(
+                        child: Panel(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          child: Text(
+                            _note ?? _step!.text.replaceAll('{cor}', _colorNames[game.balls.first.color]),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.3, color: ink),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (Store.debugTools && !_result) Positioned(left: 6, top: safe.top + 2, child: _debug()),
                   if (_paused) Positioned.fill(child: _pauseSheet()),
                   if (_tips.isNotEmpty) Positioned.fill(child: TipsOverlay(_tips, _tipsDone, colorblind: colorblind)),
@@ -366,6 +500,9 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              if (_asking &&
+                  ((_step!.kind == _K.bomb && p == Power.bomb) || (_step!.kind == _K.joker && p == Power.joker)))
+                _ring(),
               Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(

@@ -3,95 +3,9 @@ library;
 
 import 'dart:math';
 
-const levelCount = 500, levelsPerWorld = 50;
+import 'tracks.dart';
 
-// trilhas: início (boca do lançador) + segmentos cúbicos
-const tracks = <List<double>>[
-  [
-    195,
-    580,
-    40,
-    535,
-    50,
-    454,
-    190,
-    427,
-    330,
-    400,
-    370,
-    364,
-    300,
-    292,
-    230,
-    220,
-    60,
-    265,
-    90,
-    175,
-    120,
-    85,
-    260,
-    121,
-    230,
-    40,
-  ],
-  [
-    195,
-    580,
-    330,
-    540,
-    350,
-    470,
-    220,
-    430,
-    60,
-    385,
-    40,
-    330,
-    150,
-    285,
-    290,
-    230,
-    380,
-    200,
-    290,
-    140,
-    210,
-    90,
-    110,
-    130,
-    120,
-    40,
-  ],
-  [
-    195,
-    580,
-    90,
-    560,
-    40,
-    500,
-    110,
-    450,
-    210,
-    385,
-    360,
-    460,
-    345,
-    360,
-    330,
-    270,
-    40,
-    330,
-    55,
-    220,
-    70,
-    100,
-    300,
-    160,
-    195,
-    40,
-  ],
-];
+const levelCount = 500, levelsPerWorld = 50;
 
 /// Dificuldade secundária: cada bloco de 50 fases libera uma e mantém as anteriores.
 enum Mechanic { ice, hidden, color4, chameleon, thickIce, duo, blink, shuffle, jumper, timed }
@@ -144,7 +58,18 @@ class Level {
       < 7 => 1,
       _ => 2,
     };
-    final n = ((10 + (id - 1) * 36 ~/ (levelCount - 1)) * const [.85, 1.0, 1.15][tier]).round();
+    // o que não mexe nas bolinhas entra cedo: relógio (mais bolinhas e menos tempo), enxurrada (bolinhas a mais)
+    // e trilhas diferentes; assim as primeiras fases também variam
+    final timed = id > 6 && k % 10 == 5, swarm = id > 10 && k % 10 == 4;
+    final track = tracks[_track(id)];
+    final path = _length(track);
+    final n =
+        ((10 + (id - 1) * 36 ~/ (levelCount - 1)) *
+                const [.85, 1.0, 1.15][tier] *
+                (1 + (path - 1000) / 1000 * .2) *
+                (timed ? 1.2 : 1) *
+                (swarm ? 1.3 : 1))
+            .round();
     final speed = (27 + 44 * pow((id - 1) / (levelCount - 1), .55).toDouble()) * const [.85, 1.0, 1.2][tier];
 
     final balls = [for (var i = 0; i < n; i++) i % colors]..shuffle(paint);
@@ -207,8 +132,6 @@ class Level {
     final shots = n + ice.values.fold(0, (a, v) => a + v) + duo.length;
     // cores que só se confirmam na frente pedem um pouco mais de tempo
     final waits = hidden.length + jumper.length;
-    // o relógio cai em qualquer fase (cerca de uma em cada seis), nunca nas primeiras nem na estreia de um bloco
-    final timed = id > 6 && k >= 3 && rules.nextInt(6) == 0;
     return Level(
       id: id,
       colors: colors,
@@ -224,10 +147,10 @@ class Level {
           fresh == Mechanic.shuffle ||
           (open.contains(Mechanic.shuffle) && (tier == 2 || (tier == 1 && rules.nextInt(2) == 0))),
       speed: speed,
-      path: tracks[(id - 1) % tracks.length],
+      path: track,
       star3: (shots * .72 + waits * .7 + 5).round(),
       star2: (shots * 1.25 + waits + 8).round(),
-      timeLimit: timed ? (shots * 1.45 + waits + 12).round() : 0,
+      timeLimit: timed ? (shots * 1.25 + waits + 10).round() : 0,
     );
   }
 
@@ -271,7 +194,28 @@ class Level {
   final List<double> path;
 
   /// Comprimento da trilha, somando trechos curtos de cada curva.
-  double get length {
+  double get length => _length(path);
+
+  /// Que trilha usar: fáceis e começo do jogo nas curtas, difíceis nas longas; nunca a mesma duas vezes seguidas.
+  static int _track(int id) {
+    var last = -1, pick = 0;
+    for (var i = 1; i <= id; i++) {
+      final b = (i - 1) ~/ levelsPerWorld, j = (i - 1) % levelsPerWorld % 10;
+      final pool = i <= 10
+          ? const [0, 1, 2]
+          : switch (j) {
+              < 4 => const [0, 1, 2, 3],
+              < 7 => const [2, 3, 4, 5],
+              _ => const [4, 5, 6],
+            };
+      pick = pool[(i * 5 + b) % pool.length];
+      if (pick == last) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+      last = pick;
+    }
+    return pick;
+  }
+
+  static double _length(List<double> path) {
     var total = 0.0, x = path[0], y = path[1];
     for (var i = 2; i + 5 < path.length; i += 6) {
       final x0 = x, y0 = y;

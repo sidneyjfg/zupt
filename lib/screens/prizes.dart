@@ -71,7 +71,7 @@ class _PrizesScreenState extends State<PrizesScreen> {
                 final icon = dailyGifts[store.giftDay];
                 store.claimGift();
                 showReward(context, icon, switch (icon) {
-                  'coin' => '+50',
+                  'coin' => '+20',
                   'gem' => '+5',
                   _ => '+1',
                 });

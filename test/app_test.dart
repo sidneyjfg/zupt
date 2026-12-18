@@ -14,16 +14,16 @@ import 'package:zupt/screens/shop.dart';
 
 void main() {
   test('compras, fases e presente diário mudam a carteira', () {
-    final store = Store();
+    final store = Store()..addCoins(200); // a carteira nova começa com 100
     expect(store.buyPower(Power.bomb, 150), isTrue);
     expect(store.coins, 150);
     expect(store.buyPower(Power.life, 200), isFalse);
     store.finishLevel(1, 2, 900);
     store.finishLevel(1, 1, 100); // repetir pior não muda nada
-    expect((store.starsOf(1), store.current, store.best, store.coins), (2, 2, 900, 230));
+    expect((store.starsOf(1), store.current, store.best, store.coins), (2, 2, 900, 170));
     store.claimGift();
     store.claimGift();
-    expect(store.coins, 280);
+    expect(store.coins, 190);
   });
 
   test('missões, baú de estrelas, arcade e compra repetida', () {
@@ -35,7 +35,7 @@ void main() {
     store
       ..claim(daily)
       ..claim(daily);
-    expect((store.coins, store.claimed(daily)), (360, true));
+    expect((store.coins, store.claimed(daily)), (120, true));
 
     for (var id = 1; id <= 5; id++) {
       store.finishLevel(id, 3, 0);
@@ -48,7 +48,7 @@ void main() {
     final before = store.coins;
     expect(store.finishArcade(550), isTrue);
     store.finishArcade(900, already: 550);
-    expect((store.coins - before, store.arcadeBest), (9, 900));
+    expect((store.coins - before, store.arcadeBest), (1, 900));
 
     expect((store.grantGems('a', 20), store.grantGems('a', 20), store.gems), (true, false, 20));
     expect((store.buyCoins(10, 500), store.buyCoins(25, 1500), store.gems), (true, false, 10));

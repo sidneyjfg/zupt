@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zupt/game/logic/game.dart';
 import 'package:zupt/game/logic/level.dart';
+import 'package:zupt/game/logic/tracks.dart';
 
 Level level([
   List<int> balls = const [2, 0, 1],
@@ -227,7 +228,26 @@ void main() {
       expect(g.won, isTrue, reason: 'fase $id: ${g.time.round()}s, ${g.balls.length} restantes, vidas ${g.lives}');
       expect(g.stars, greaterThanOrEqualTo(2), reason: 'fase $id: ${g.time.round()}s de ${l.star2}s');
     }
-    expect(timed, inInclusiveRange(50, 110));
+    expect(timed, inInclusiveRange(40, 60));
+  });
+
+  test('as trilhas variam: nunca a mesma duas vezes seguidas e as difíceis são as mais longas', () {
+    final used = <List<double>>{};
+    for (var id = 1; id <= levelCount; id++) {
+      final l = Level.of(id, random: Random(1));
+      used.add(l.path);
+      if (id > 1) expect(l.path, isNot(same(Level.of(id - 1, random: Random(1)).path)), reason: 'fase $id');
+    }
+    expect(used.length, tracks.length);
+    final easy = [
+      for (var i = 11; i <= 500; i++)
+        if ((i - 1) % 10 < 4) Level.of(i, random: Random(1)).length,
+    ];
+    final hard = [
+      for (var i = 11; i <= 500; i++)
+        if ((i - 1) % 10 > 6) Level.of(i, random: Random(1)).length,
+    ];
+    expect(hard.reduce((a, b) => a + b) / hard.length, greaterThan(easy.reduce((a, b) => a + b) / easy.length));
   });
 
   test('cada bloco sobe em ondas de 10 fases e a base cresce de um bloco para o outro', () {

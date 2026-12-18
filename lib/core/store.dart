@@ -35,15 +35,15 @@ class Mission {
 }
 
 const missions = [
-  Mission(Period.day, 'pops', 'joker', 'Estoure 50 bolinhas', 50, 60),
-  Mission(Period.day, 'fast', 'clock', 'Vença com 3 estrelas', 1, 80),
-  Mission(Period.day, 'streak', 'trophy', 'Faça 10 acertos seguidos', 10, 100),
-  Mission(Period.week, 'pops', 'joker', 'Estoure 400 bolinhas', 400, 250),
-  Mission(Period.week, 'wins', 'chest', 'Vença 15 fases', 15, 300),
-  Mission(Period.week, 'fast', 'clock', 'Consiga 3 estrelas 10 vezes', 10, 350),
-  Mission(Period.month, 'pops', 'joker', 'Estoure 2000 bolinhas', 2000, 900),
-  Mission(Period.month, 'wins', 'chest', 'Vença 60 fases', 60, 1200),
-  Mission(Period.month, 'arcade', 'trophy', 'Faça 5000 pontos no arcade', 5000, 1500),
+  Mission(Period.day, 'pops', 'joker', 'Estoure 50 bolinhas', 50, 20),
+  Mission(Period.day, 'fast', 'clock', 'Vença com 3 estrelas', 1, 25),
+  Mission(Period.day, 'streak', 'trophy', 'Faça 10 acertos seguidos', 10, 30),
+  Mission(Period.week, 'pops', 'joker', 'Estoure 400 bolinhas', 400, 80),
+  Mission(Period.week, 'wins', 'chest', 'Vença 15 fases', 15, 100),
+  Mission(Period.week, 'fast', 'clock', 'Consiga 3 estrelas 10 vezes', 10, 120),
+  Mission(Period.month, 'pops', 'joker', 'Estoure 2000 bolinhas', 2000, 300),
+  Mission(Period.month, 'wins', 'chest', 'Vença 60 fases', 60, 400),
+  Mission(Period.month, 'arcade', 'trophy', 'Faça 5000 pontos no arcade', 5000, 500),
 ];
 
 const dailyGifts = ['coin', 'coin', 'present', 'joker', 'coin', 'bomb', 'gem'];
@@ -65,7 +65,7 @@ class Store extends ChangeNotifier {
   }
 
   static Map<String, dynamic> _defaults() => {
-    'coins': 300,
+    'coins': 100,
     'gems': 0,
     'best': 0,
     'arcade': 0,
@@ -111,8 +111,16 @@ class Store extends ChangeNotifier {
 
   bool unlocked(int id) => id <= current;
 
-  /// Só para testes: libera a fase [id] dando 3 estrelas em todas as anteriores. Remover antes de publicar.
-  static const debugTools = true;
+  /// Tutorial dos poderes: garante uma bomba e um coringa para o jogador experimentar.
+  void lendPowers() {
+    for (final p in [Power.bomb, Power.joker]) {
+      if (power(p) == 0) _addPower(p, 1);
+    }
+    _save();
+  }
+
+  /// Só para testes: libera a fase [id] dando 3 estrelas nas anteriores (Ajustes). Remover antes de publicar.
+  static const debugTools = bool.fromEnvironment('ZUPT_DEBUG');
   void debugJump(int id) {
     for (var i = 1; i < id; i++) {
       if (starsOf(i) < 3) _stars['$i'] = 3;
@@ -180,9 +188,9 @@ class Store extends ChangeNotifier {
     return true;
   }
 
-  /// Devolve as moedas ganhas (40 por estrela nova).
+  /// Devolve as moedas ganhas (10 por estrela nova).
   int finishLevel(int id, int stars, int score) {
-    final gain = max(0, stars - starsOf(id)) * 40;
+    final gain = max(0, stars - starsOf(id)) * 10;
     if (gain > 0) {
       _d['coins'] = coins + gain;
       _stars['$id'] = stars;
@@ -192,12 +200,12 @@ class Store extends ChangeNotifier {
     return gain;
   }
 
-  /// Devolve true se bateu o recorde; rende 1 moeda a cada 100 pontos.
+  /// Devolve true se bateu o recorde; rende 1 moeda a cada 500 pontos.
   /// [already] é o que esta mesma partida já rendeu antes de uma segunda chance.
   bool finishArcade(int score, {int already = 0}) {
     final record = score > arcadeBest;
     if (record) _d['arcade'] = score;
-    _d['coins'] = coins + score ~/ 100 - already ~/ 100;
+    _d['coins'] = coins + score ~/ 500 - already ~/ 500;
     _save();
     return record;
   }
@@ -261,7 +269,7 @@ class Store extends ChangeNotifier {
       case 'present':
         _addPower(Power.slow, 1);
       default:
-        _d['coins'] = coins + 50;
+        _d['coins'] = coins + 20;
     }
     _d['giftDay'] = giftDay + 1;
     _d['giftDate'] = Period.day.id(DateTime.now());

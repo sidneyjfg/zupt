@@ -99,6 +99,9 @@ class Game {
   late List<int> order = [for (var i = 0; i < 4; i++) i];
   bool started = false, jokerArmed = false, timedOut = false, _ended = false;
 
+  /// Congela a fase (tutorial guiado): nada anda até soltar.
+  bool freeze = false;
+
   bool get won => !level.endless && balls.isEmpty && lives > 0 && !timedOut;
   bool get lost => lives <= 0 || timedOut;
   bool get over => won || lost;
@@ -148,7 +151,7 @@ class Game {
   }
 
   void step(double dt) {
-    if (!started || over) return;
+    if (!started || over || freeze) return;
     time += dt;
     if (timeLeft == 0) {
       timedOut = true;
