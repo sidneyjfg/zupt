@@ -40,6 +40,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   bool _paused = false, _result = false, _revived = false, _record = false;
   int _streak = 0, _coins = 0, _paid = 0, _colors = 3;
   final _count = ValueNotifier('3');
+  final _pace = ValueNotifier<double>(0);
   late List<int> _order = _game.order;
   // o HUD só redesenha quando algum número muda
   final _hud = ValueNotifier<(int, int, int)>((maxLives, 0, 0));
@@ -68,6 +69,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   void _onTick() {
     final left = _game.timeLeft;
     _hud.value = (_game.lives, left == null ? _game.time.floor() : left.ceil(), _game.score);
+    _pace.value = _game.pace.roundToDouble();
     final c = _view.countdown;
     _count.value = _view.hold ? '' : (c > 0 ? '${c.ceil()}' : (c > -.7 ? 'Já!' : ''));
     // o arcade ganha um botão novo no meio da partida
@@ -96,6 +98,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _hud.dispose();
     _count.dispose();
+    _pace.dispose();
     super.dispose();
   }
 
@@ -150,6 +153,41 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   void _resume() {
     _view.resumeEngine();
     setState(() => _paused = false);
+  }
+
+  // depuração: nível, velocidade e atalho para pular de fase; remover com Store.debugTools
+  void _go(int id) {
+    if (id < 1 || id > levelCount) return;
+    widget.store.debugJump(id);
+    Navigator.of(context).pushReplacement(softRoute(PlayScreen(widget.store, id)));
+  }
+
+  Widget _debug() {
+    const s = TextStyle(color: Colors.white, fontSize: 10, height: 1.2, decoration: TextDecoration.none);
+    final id = widget.levelId;
+    Widget b(String t, int to) => GestureDetector(
+      onTap: () => _go(to),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        margin: const EdgeInsets.only(right: 4),
+        color: const Color(0x66000000),
+        child: Text(t, style: s),
+      ),
+    );
+    return ValueListenableBuilder(
+      valueListenable: _pace,
+      builder: (_, now, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'fase $id · base ${_level.speed.toStringAsFixed(1)} · agora ${now.round()} px/s · ${_level.balls.length} bolas'
+            '${_level.timeLimit > 0 ? ' · ${_level.timeLimit.round()}s' : ''}',
+            style: s,
+          ),
+          if (id > 0) Row(children: [b('◀ −1', id - 1), b('+1 ▶', id + 1), b('+10 ▶▶', id + 10), b('+50', id + 50)]),
+        ],
+      ),
+    );
   }
 
   void _use(Power p) {
@@ -232,6 +270,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   Positioned.fill(child: IgnorePointer(child: _countdown())),
+                  if (Store.debugTools && !_result) Positioned(left: 6, top: safe.top + 2, child: _debug()),
                   if (_paused) Positioned.fill(child: _pauseSheet()),
                   if (_tips.isNotEmpty) Positioned.fill(child: TipsOverlay(_tips, _tipsDone, colorblind: colorblind)),
                   if (_result)

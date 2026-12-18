@@ -39,6 +39,8 @@ class MapScreen extends StatelessWidget {
                 itemExtent: 900,
                 itemBuilder: (context, w) => _segment(context, w),
               ),
+              if (Store.debugTools)
+                Positioned(left: 14, top: MediaQuery.paddingOf(context).top + 66, child: _jump(context)),
               Positioned(
                 left: 14,
                 right: 14,
@@ -57,6 +59,28 @@ class MapScreen extends StatelessWidget {
         ),
       );
     },
+  );
+
+  // depuração: abre direto a fase escolhida (libera as anteriores); remover com Store.debugTools
+  Widget _jump(BuildContext context) => Wrap(
+    spacing: 4,
+    children: [
+      for (final id in const [1, 26, 51, 101, 151, 201, 251, 301, 351, 401, 451, 500])
+        GestureDetector(
+          onTap: () {
+            store.debugJump(id);
+            Navigator.of(context).push(softRoute(PlayScreen(store, id)));
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            color: const Color(0xAA000000),
+            child: Text(
+              '$id',
+              style: const TextStyle(color: Colors.white, fontSize: 12, decoration: TextDecoration.none),
+            ),
+          ),
+        ),
+    ],
   );
 
   Widget _segment(BuildContext context, int w) {

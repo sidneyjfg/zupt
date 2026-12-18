@@ -35,6 +35,7 @@ void react(Store store, Kind kind) {
     Kind.fire || Kind.power => 'shot',
     Kind.hit => 'pop',
     Kind.crack => 'crack',
+    Kind.ice => 'ice',
     Kind.boom => 'boom',
     Kind.miss || Kind.leak || Kind.lost => 'miss',
     Kind.won => 'win',
@@ -50,7 +51,7 @@ void react(Store store, Kind kind) {
       HapticFeedback.mediumImpact();
     case Kind.boom:
       HapticFeedback.heavyImpact();
-    case Kind.crack:
+    case Kind.crack || Kind.ice:
       HapticFeedback.selectionClick();
     case Kind.fire || Kind.power || Kind.lost:
       break;

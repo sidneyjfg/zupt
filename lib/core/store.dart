@@ -111,6 +111,15 @@ class Store extends ChangeNotifier {
 
   bool unlocked(int id) => id <= current;
 
+  /// Só para testes: libera a fase [id] dando 3 estrelas em todas as anteriores. Remover antes de publicar.
+  static const debugTools = true;
+  void debugJump(int id) {
+    for (var i = 1; i < id; i++) {
+      if (starsOf(i) < 3) _stars['$i'] = 3;
+    }
+    _save();
+  }
+
   /// Estrelas que faltam no cenário anterior para abrir a fase [id] (só na primeira de cada cenário).
   int starsMissing(int id) {
     if (id <= 1 || (id - 1) % levelsPerWorld != 0) return 0;

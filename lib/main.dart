@@ -21,8 +21,15 @@ Future<void> main() async {
       theme: ThemeData(fontFamily: 'Fredoka', useMaterial3: true),
       home: LoadingScreen(
         store,
-        warmUp: () =>
-            FlameAudio.audioCache.loadAll(['shot.wav', 'pop.wav', 'miss.wav', 'win.wav', 'boom.wav', 'crack.wav']),
+        warmUp: () => FlameAudio.audioCache.loadAll([
+          'shot.wav',
+          'pop.wav',
+          'miss.wav',
+          'win.wav',
+          'boom.wav',
+          'crack.wav',
+          'ice.wav',
+        ]),
       ),
     ),
   );

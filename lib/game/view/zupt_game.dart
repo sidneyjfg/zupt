@@ -124,7 +124,7 @@ class ZuptGame extends FlameGame {
         _spit = 0;
       case Kind.hit:
         _bursts.add(_Burst(_at(e.d), color, _label('+${e.points}')));
-      case Kind.crack:
+      case Kind.crack || Kind.ice:
         _bursts.add(_Burst(_at(e.d), const Color(0xFFBFEFFF), _label('mais um!')));
       case Kind.miss || Kind.leak:
         _bursts.add(_Burst(_at(e.d), color, _label('−1')));

@@ -145,7 +145,7 @@ class Level {
       _ => 2,
     };
     final n = ((10 + (id - 1) * 36 ~/ (levelCount - 1)) * const [.85, 1.0, 1.15][tier]).round();
-    final speed = (22 + 40 * pow((id - 1) / (levelCount - 1), .55).toDouble()) * const [.85, 1.0, 1.2][tier];
+    final speed = (27 + 44 * pow((id - 1) / (levelCount - 1), .55).toDouble()) * const [.85, 1.0, 1.2][tier];
 
     final balls = [for (var i = 0; i < n; i++) i % colors]..shuffle(paint);
     for (var i = 2; i < n; i++) {

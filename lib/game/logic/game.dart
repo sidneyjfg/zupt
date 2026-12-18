@@ -53,7 +53,7 @@ class Shot {
   double d;
 }
 
-enum Kind { fire, hit, crack, miss, leak, boom, power, won, lost }
+enum Kind { fire, hit, crack, ice, miss, leak, boom, power, won, lost }
 
 class Event {
   Event(this.kind, {this.d = 0, this.color = 0, this.points = 0});
@@ -179,11 +179,14 @@ class Game {
     _checkEnd();
   }
 
+  /// Velocidade atual das bolinhas (px/s), para depuração.
+  double pace = 0;
+
   void _move(double dt) {
     // entra correndo e vai freando até o meio da trilha
     final rush = balls.isEmpty ? 0.0 : max(0.0, balls.first.d - _length * .5) * 1.2;
     final base = level.endless ? min(120.0, level.speed + time * .25) : level.speed;
-    final speed = (base + rush) * (slowLeft > 0 ? .4 : 1);
+    final speed = pace = (base + rush) * (slowLeft > 0 ? .4 : 1);
     if (slowLeft > 0) slowLeft -= dt;
     for (final b in balls) {
       b.d -= speed * dt;
@@ -241,7 +244,7 @@ class Game {
     if (front.ice > 0 && s.color != joker) {
       front.ice--;
       score += 50;
-      _events.add(Event(Kind.crack, d: front.d, color: front.color, points: 50));
+      _events.add(Event(Kind.ice, d: front.d, color: front.color, points: 50));
       return;
     }
     if (front.inner != null && s.color != joker) {
